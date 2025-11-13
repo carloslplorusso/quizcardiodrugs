@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INBDE Pro Quiz - Pharmacology Reference</title>
+    <style>
+        /* --- General Styles (Tu diseño profesional) --- */
+        :root {
+            --primary-color: #fcdc11; /* Amarillo */
+            --primary-dark: #121212;  /* Negro/Oscuro */
+            --light-bg: #faf9f9;    /* Blanco Roto */
+            --white: #faf9f9;       /* Blanco Roto */
+            --border-color: rgba(18, 18, 18, 0.2); 
+            --correct-bg: #e6fcf5;
+            --incorrect-bg: #fff5f5;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--light-bg);
+            color: var(--primary-dark);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+
+        /* --- Main Container --- */
+        .quiz-container {
+            max-width: 800px;
+            margin: 20px auto;
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+        
+        /* --- Header --- */
+        header {
+            padding: 20px 30px;
+            background-color: var(--primary-color);
+            color: var(--primary-dark);
+            border-bottom: 1px solid var(--primary-dark);
+        }
+        header h1 {
+            margin: 0;
+            font-size: 1.6em;
+        }
+        header h1 a {
+            color: var(--primary-dark);
+            text-decoration: none;
+        }
+        #progressText {
+            margin: 5px 0 0;
+            font-size: 1em;
+            opacity: 0.9;
+            font-weight: 600;
+        }
+
+        /* --- Input Area --- */
+        #start-area {
+            padding: 30px;
+        }
+        #user-email {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        
+        /* --- Quiz Body --- */
+        #quizBody {
+            padding: 30px;
+        }
+        .question-title {
+            font-weight: 600;
+            font-size: 1.15em;
+            margin-bottom: 20px;
+            color: var(--primary-dark);
+        }
+        
+        /* --- Options --- */
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .options label {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            background-color: var(--white);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+        .options label:hover {
+            border-color: var(--primary-color);
+        }
+        .options input[type="radio"] {
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+        .options label:has(input[type="radio"]:checked) {
+            border-color: var(--primary-color);
+            background-color: var(--white);
+            box-shadow: 0 0 0 2px rgba(252, 220, 17, 0.3);
+        }
+
+        /* --- Footer & Button --- */
+        .quiz-footer {
+            padding: 20px 30px;
+            background-color: #fdfdfd;
+            border-top: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        #footer-credit {
+            font-size: 0.9em;
+            color: var(--primary-dark);
+            opacity: 0.7;
+        }
+        
+        .main-btn {
+            display: inline-block;
+            padding: 12px 30px;
+            font-size: 1.1em;
+            font-weight: 600;
+            color: var(--primary-color);
+            background-color: var(--primary-dark);
+            border: 1px solid var(--primary-dark);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        .main-btn:hover {
+            background-color: var(--primary-color);
+            color: var(--primary-dark);
+            border: 1px solid var(--primary-dark);
+        }
+        .main-btn:disabled {
+             background-color: #666;
+             border-color: #666;
+             cursor: not-allowed;
+             color: #ccc;
+        }
+
+        /* --- Results Page --- */
+        #resultsPage {
+            padding: 0;
+        }
+        .score-summary {
+            text-align: center;
+            padding: 30px;
+            background: var(--primary-dark);
+            color: var(--white);
+        }
+        .score-summary h2 {
+            margin: 0;
+            font-size: 2.5em;
+        }
+        .result-item {
+            border-bottom: 1px solid var(--border-color);
+            padding: 20px;
+        }
+        .explanation {
+            background: #f8f9fa;
+            border-left: 4px solid var(--primary-color);
+            padding: 10px 15px;
+            margin-top: 15px;
+            font-size: 0.95em;
+        }
+        
+        /* Styles for Correct/Incorrect */
+        .result-item.correct {
+            background-color: var(--correct-bg);
+            border-left: 5px solid #2a9d8f;
+        }
+        .result-item.incorrect {
+            background-color: var(--incorrect-bg);
+            border-left: 5px solid #e76f51;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container">
+        <header>
+            <h1>INBDE Pro <span id="quiz-title-display">Pharmacology Reference Quiz</span></h1>
+            <p id="progressText">Introduce tu correo y haz click en Iniciar</p>
+        </header>
+        
+        <div id="start-area">
+            <p>Introduce tu **Correo Electrónico de Thinkific** para registrar tu progreso. Este examen tiene 25 preguntas basadas en la referencia de farmacología.</p>
+            <input type="email" id="user-email" placeholder="ejemplo@correo.com" required>
+            <button id="start-btn" class="main-btn" disabled>Iniciar Examen</button>
+        </div>
+        <div id="quiz-area" class="hidden">
+            <div id="quizBody"></div>
+        </div>
+
+        <div class="quiz-footer hidden" id="quiz-footer-area">
+            <span id="footer-credit">Dr. Carlos Petit Lorusso</span>
+            <button id="nextBtn" class="main-btn" disabled>Siguiente</button>
+        </div>
+
+        <div id="resultsPage" class="hidden"></div>
+
+    </div>
+
+    <script>
+        // **URL DE GOOGLE APPS SCRIPT (BUZÓN DE CORREOS) - INTEGRADA**
+        // Asegúrate de que esta URL sea correcta para tu hoja de cálculo
+        const URL_GOOGLE_SCRIPT = "https://script.google.com/macros/s/AKfycbxuPsHd2fwmpNdMJtCtaZCVZlX-_Eh6z7ZYtwaoztl6CzPFmZn18e9Htu4FtbFIQgE/exec";
+        
+        // --- Data Source: 25 Preguntas basadas en la Referencia de Farmacología ---
+        const QUIZ_DATA = [
+            {
+                id: 1,
+                area: "Pharmacology",
+                question: "Which diuretic acts by inhibiting the Na+/Cl- reabsorption in the Distal Convoluted Tubule and is often a first-line therapy for hypertension with normal kidney function?",
+                options: [{text: "Furosemide", value: "a"}, {text: "Spironolactone", value: "b"}, {text: "Hydrochlorothiazide", value: "c"}, {text: "Acetazolamide", value: "d"}],
+                correct: "c",
+                explanation: "Hydrochlorothiazide is a thiazide diuretic that inhibits Na+/Cl- reabsorption in the DCT. It is a first-line agent for hypertension when kidney function is normal."
+            },
+            {
+                id: 2,
+                area: "Pharmacology",
+                question: "A patient taking Hydrochlorothiazide may present with which oral side effect?",
+                options: [{text: "Gingival Hyperplasia", value: "a"}, {text: "Xerostomia", value: "b"}, {text: "Sialorrhea", value: "c"}, {text: "Tooth discoloration", value: "d"}],
+                correct: "b",
+                explanation: "Xerostomia (dry mouth) is a common side effect of Hydrochlorothiazide, along with potential lichenoid reactions."
+            },
+            {
+                id: 3,
+                area: "Pharmacology",
+                question: "Which medication is a Loop Diuretic that inhibits the Na+/K+/2Cl- cotransporter in the Loop of Henle?",
+                options: [{text: "Lisinopril", value: "a"}, {text: "Furosemide (Lasix)", value: "b"}, {text: "Metoprolol", value: "c"}, {text: "Spironolactone", value: "d"}],
+                correct: "b",
+                explanation: "Furosemide (Lasix) is a loop diuretic acting on the Loop of Henle."
+            },
+            {
+                id: 4,
+                area: "Pharmacology",
+                question: "Spironolactone is classified as which type of diuretic?",
+                options: [{text: "Thiazide", value: "a"}, {text: "Loop", value: "b"}, {text: "Potassium-Sparing (Aldosterone antagonist)", value: "c"}, {text: "Osmotic", value: "d"}],
+                correct: "c",
+                explanation: "Spironolactone is a Potassium-Sparing diuretic that acts as an aldosterone antagonist."
+            },
+            {
+                id: 5,
+                area: "Pharmacology",
+                question: "A side effect specific to Spironolactone use in men is:",
+                options: [{text: "Gynecomastia", value: "a"}, {text: "Hirsutism", value: "b"}, {text: "Alopecia", value: "c"}, {text: "Gingival bleeding", value: "d"}],
+                correct: "a",
+                explanation: "Spironolactone can cause gynecomastia (breast enlargement) in men due to its hormonal effects."
+            },
+            {
+                id: 6,
+                area: "Pharmacology",
+                question: "Metoprolol and Atenolol are classified as which type of Beta-Blockers?",
+                options: [{text: "Non-Selective", value: "a"}, {text: "Cardioselective (Beta-1)", value: "b"}, {text: "Alpha-Blockers", value: "c"}, {text: "Mixed Alpha/Beta", value: "d"}],
+                correct: "b",
+                explanation: "Atenolol and Metoprolol are cardioselective Beta-Blockers that primarily block Beta-1 receptors."
+            },
+            {
+                id: 7,
+                area: "Pharmacology",
+                question: "Which non-selective beta-blocker requires a limitation on epinephrine use (max 2 carpules) to avoid a hypertensive crisis?",
+                options: [{text: "Atenolol", value: "a"}, {text: "Metoprolol", value: "b"}, {text: "Propranolol", value: "c"}, {text: "Lisinopril", value: "d"}],
+                correct: "c",
+                explanation: "Propranolol is non-selective (blocks Beta-1 and Beta-2). Epinephrine interaction can cause unopposed alpha stimulation leading to hypertension."
+            },
+            {
+                id: 8,
+                area: "Pharmacology",
+                question: "A distinct oral side effect associated with Calcium Channel Blockers like Nifedipine and Amlodipine is:",
+                options: [{text: "Dry cough", value: "a"}, {text: "Gingival Hyperplasia", value: "b"}, {text: "Oral Candidiasis", value: "c"}, {text: "Angioedema", value: "d"}],
+                correct: "b",
+                explanation: "Gingival Hyperplasia (enlarged gums) is a classic side effect of CCBs, especially Nifedipine."
+            },
+            {
+                id: 9,
+                area: "Pharmacology",
+                question: "ACE Inhibitors, such as Lisinopril, typically end in which suffix?",
+                options: [{text: "-olol", value: "a"}, {text: "-dipine", value: "b"}, {text: "-pril", value: "c"}, {text: "-sartan", value: "d"}],
+                correct: "c",
+                explanation: "ACE Inhibitors typically end in '-pril' (e.g., Lisinopril, Enalapril)."
+            },
+            {
+                id: 10,
+                area: "Pharmacology",
+                question: "A patient on Lisinopril complains of a persistent, non-productive cough. This is a known side effect of:",
+                options: [{text: "Calcium Channel Blockers", value: "a"}, {text: "ACE Inhibitors", value: "b"}, {text: "Beta Blockers", value: "c"}, {text: "Diuretics", value: "d"}],
+                correct: "b",
+                explanation: "A dry cough is a common side effect of ACE Inhibitors due to the accumulation of bradykinin."
+            },
+            {
+                id: 11,
+                area: "Pharmacology",
+                question: "Angioedema (swelling of lips/tongue) is a potentially dangerous side effect most commonly associated with:",
+                options: [{text: "Diuretics", value: "a"}, {text: "ACE Inhibitors", value: "b"}, {text: "Beta-Blockers", value: "c"}, {text: "Statins", value: "d"}],
+                correct: "b",
+                explanation: "Angioedema is a rare but serious side effect of ACE Inhibitors."
+            },
+            {
+                id: 12,
+                area: "Pharmacology",
+                question: "Losartan and Valsartan belong to which class of drugs?",
+                options: [{text: "ACE Inhibitors", value: "a"}, {text: "Calcium Channel Blockers", value: "b"}, {text: "Angiotensin Receptor Blockers (ARBs)", value: "c"}, {text: "Alpha Blockers", value: "d"}],
+                correct: "c",
+                explanation: "Losartan and Valsartan are ARBs, which block Angiotensin II receptors directly."
+            },
+            {
+                id: 13,
+                area: "Pharmacology",
+                question: "Which class of antihypertensive drugs is explicitly contraindicated in pregnancy?",
+                options: [{text: "Methyldopa", value: "a"}, {text: "ARBs (-sartan)", value: "b"}, {text: "Beta-Blockers", value: "c"}, {text: "Calcium Channel Blockers", value: "d"}],
+                correct: "b",
+                explanation: "ARBs (and ACE Inhibitors) are contraindicated in pregnancy due to fetal toxicity."
+            },
+            {
+                id: 14,
+                area: "Pharmacology",
+                question: "Prazosin and Doxazosin are Alpha Blockers. What is a key precaution for dental patients taking these drugs?",
+                options: [{text: "Risk of excessive bleeding", value: "a"}, {text: "Orthostatic Hypotension", value: "b"}, {text: "Gingival Hyperplasia", value: "c"}, {text: "Hyperglycemia", value: "d"}],
+                correct: "b",
+                explanation: "Alpha blockers cause vasodilation, leading to a risk of orthostatic hypotension (fainting upon standing)."
+            },
+            {
+                id: 15,
+                area: "Pharmacology",
+                question: "Clonidine acts as a central alpha-2 agonist. What happens if a patient suddenly stops taking this medication?",
+                options: [{text: "Severe hypotension", value: "a"}, {text: "Rebound Hypertension", value: "b"}, {text: "Bradycardia", value: "c"}, {text: "Sedation", value: "d"}],
+                correct: "b",
+                explanation: "Sudden cessation of central alpha-2 agonists like Clonidine can cause severe rebound hypertension."
+            },
+            {
+                id: 16,
+                area: "Pharmacology",
+                question: "Nitroglycerin is used for acute angina. It should NOT be combined with which class of drugs due to the risk of severe hypotension?",
+                options: [{text: "Antibiotics", value: "a"}, {text: "PDE5 Inhibitors (Viagra/Cialis)", value: "b"}, {text: "NSAIDs", value: "c"}, {text: "Antifungals", value: "d"}],
+                correct: "b",
+                explanation: "Combining Nitroglycerin with erectile dysfunction drugs (PDE5 inhibitors) can cause fatal hypotension."
+            },
+            {
+                id: 17,
+                area: "Pharmacology",
+                question: "Which vasodilator drug is known to cause Hypertrichosis (excess hair growth)?",
+                options: [{text: "Hydralazine", value: "a"}, {text: "Minoxidil", value: "b"}, {text: "Nitroglycerin", value: "c"}, {text: "Isosorbide", value: "d"}],
+                correct: "b",
+                explanation: "Minoxidil is a direct vasodilator that causes hypertrichosis (and is used topically for hair loss)."
+            },
+            {
+                id: 18,
+                area: "Pharmacology",
+                question: "What is the maximum recommended dose of epinephrine for a cardiac patient (e.g., taking non-selective beta-blockers)?",
+                options: [{text: "0.2 mg (11 carpules)", value: "a"}, {text: "0.04 mg (approx. 2 carpules)", value: "b"}, {text: "0.018 mg", value: "c"}, {text: "No limit", value: "d"}],
+                correct: "b",
+                explanation: "The limit for cardiac patients is 0.04 mg of epinephrine, which is approximately 2 carpules of 1:100,000 anesthetic."
+            },
+            {
+                id: 19,
+                area: "Pharmacology",
+                question: "Pilocarpine is a cholinergic agonist often prescribed to TREAT which condition?",
+                options: [{text: "Hypertension", value: "a"}, {text: "Xerostomia (Dry Mouth)", value: "b"}, {text: "Sialorrhea (Excess Saliva)", value: "c"}, {text: "Asthma", value: "d"}],
+                correct: "b",
+                explanation: "Pilocarpine stimulates muscarinic receptors to increase saliva production, treating xerostomia."
+            },
+            {
+                id: 20,
+                area: "Pharmacology",
+                question: "Albuterol is a Beta-2 agonist used for asthma. Its effectiveness can be blocked by which drug?",
+                options: [{text: "Atenolol", value: "a"}, {text: "Propranolol", value: "b"}, {text: "Lisinopril", value: "c"}, {text: "Furosemide", value: "d"}],
+                correct: "b",
+                explanation: "Non-selective beta-blockers like Propranolol block Beta-2 receptors, antagonizing the effect of Albuterol."
+            },
+            {
+                id: 21,
+                area: "Pharmacology",
+                question: "Methyldopa, a central agonist, can rarely cause pain in which salivary gland?",
+                options: [{text: "Submandibular", value: "a"}, {text: "Parotid", value: "b"}, {text: "Sublingual", value: "c"}, {text: "Minor glands", value: "d"}],
+                correct: "b",
+                explanation: "Methyldopa has been associated with parotid gland pain."
+            },
+            {
+                id: 22,
+                area: "Pharmacology",
+                question: "The combination of an NSAID (like Ibuprofen) and an ACE Inhibitor (like Lisinopril) typically results in:",
+                options: [{text: "Increased effectiveness of the ACE Inhibitor", value: "a"}, {text: "Decreased effectiveness of the ACE Inhibitor", value: "b"}, {text: "Severe bleeding", value: "c"}, {text: "Hypotension", value: "d"}],
+                correct: "b",
+                explanation: "NSAIDs can reduce the antihypertensive effect of ACE Inhibitors."
+            },
+            {
+                id: 23,
+                area: "Pharmacology",
+                question: "According to AHA guidelines, a Blood Pressure of 135/85 mmHg falls into which category?",
+                options: [ {text: "Normal", value: "a"}, {text: "Elevated", value: "b"}, {text: "Stage 1 Hypertension", value: "c"}, {text: "Stage 2 Hypertension", value: "d"} ],
+                correct: "c",
+                explanation: "Stage 1 Hypertension is defined as Systolic 130-139 OR Diastolic 80-89."
+            },
+            {
+                id: 24,
+                area: "Pharmacology",
+                question: "A Hypertensive Crisis is defined as a blood pressure reading greater than:",
+                options: [{text: "140/90", value: "a"}, {text: "160/100", value: "b"}, {text: "180/120", value: "c"}, {text: "200/110", value: "d"}],
+                correct: "c",
+                explanation: "Hypertensive Crisis is defined as Systolic > 180 and/or Diastolic > 120."
+            },
+            {
+                id: 25,
+                area: "Pharmacology",
+                question: "Which of the following drugs is considered a Calcium Channel Blocker?",
+                options: [{text: "Verapamil", value: "a"}, {text: "Valsartan", value: "b"}, {text: "Enalapril", value: "c"}, {text: "Metoprolol", value: "d"}],
+                correct: "a",
+                explanation: "Verapamil (along with Diltiazem and Nifedipine) is a Calcium Channel Blocker."
+            }
+        ];
+
+        // --- Global Variables ---
+        let currentQuestionIndex = 0;
+        let userAnswers = new Array(QUIZ_DATA.length).fill(null);
+        let userEmail = '';
+
+        // --- DOM References ---
+        const quizContainer = document.querySelector('.quiz-container');
+        const header = document.querySelector('header');
+        const progressText = document.getElementById('progressText');
+        const startArea = document.getElementById('start-area');
+        const userEmailInput = document.getElementById('user-email');
+        const startBtn = document.getElementById('start-btn');
+        const quizArea = document.getElementById('quiz-area');
+        const quizBody = document.getElementById('quizBody');
+        const quizFooter = document.getElementById('quiz-footer-area');
+        const nextBtn = document.getElementById('nextBtn');
+        const resultsPage = document.getElementById('resultsPage');
+
+
+        // --- 1. Lógica de Inicio y Registro ---
+
+        function checkEmailInput() {
+            if (userEmailInput.checkValidity() && userEmailInput.value.length > 5) {
+                startBtn.disabled = false;
+            } else {
+                startBtn.disabled = true;
+            }
+        }
+
+        function startQuiz() {
+            userEmail = userEmailInput.value.trim();
+            if (!userEmail) return;
+
+            startArea.classList.add('hidden');
+            quizArea.classList.remove('hidden');
+            quizFooter.classList.remove('hidden');
+            loadQuestion(0);
+        }
+        
+        // --- 2. Lógica de Preguntas y Navegación ---
+        function loadQuestion(index) {
+            quizBody.innerHTML = '';
+            const questionData = QUIZ_DATA[index];
+
+            const questionTitle = document.createElement('p');
+            questionTitle.className = 'question-title';
+            questionTitle.textContent = `(${questionData.area}) ${questionData.question}`;
+            quizBody.appendChild(questionTitle);
+
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'options';
+            
+            questionData.options.forEach(option => {
+                const label = document.createElement('label');
+                
+                const radio = document.createElement('input');
+                radio.type = 'radio';
+                radio.name = 'q';
+                radio.value = option.value;
+                
+                if (userAnswers[index] === option.value) {
+                    radio.checked = true;
+                }
+                
+                const span = document.createElement('span');
+                span.textContent = option.text;
+                
+                label.appendChild(radio);
+                label.appendChild(span);
+                optionsDiv.appendChild(label);
+            });
+
+            quizBody.appendChild(optionsDiv);
+            
+            progressText.textContent = `Question ${index + 1} of ${QUIZ_DATA.length}`;
+            nextBtn.textContent = (index === QUIZ_DATA.length - 1) ? 'Ver Resultados' : 'Siguiente';
+
+            optionsDiv.addEventListener('change', () => {
+                nextBtn.disabled = false;
+            });
+            nextBtn.disabled = !document.querySelector('input[name="q"]:checked');
+        }
+
+        function handleNextButton() {
+            const selectedOption = document.querySelector('input[name="q"]:checked');
+            if (!selectedOption) {
+                alert('Por favor, selecciona una respuesta antes de continuar.');
+                return;
+            }
+
+            userAnswers[currentQuestionIndex] = selectedOption.value;
+            currentQuestionIndex++;
+
+            if (currentQuestionIndex < QUIZ_DATA.length) {
+                loadQuestion(currentQuestionIndex);
+            } else {
+                showResults();
+            }
+        }
+
+        // --- 3. Lógica de Resultados y Envío de Datos ---
+        function showResults() {
+            quizArea.classList.add('hidden');
+            quizFooter.classList.add('hidden');
+            header.classList.add('hidden'); 
+
+            const results = calculateResults();
+            
+            displayResultsToUser(results);
+            
+            enviarResultadosAGoogle(results.finalData);
+        }
+
+        function calculateResults() {
+            let totalScore = 0;
+            const totalQuestions = QUIZ_DATA.length;
+            let resultsByArea = {};
+            let areas = new Set();
+            
+            // 1. Inicializar áreas y calcular puntajes
+            QUIZ_DATA.forEach(q => areas.add(q.area));
+            areas.forEach(area => {
+                resultsByArea[area] = { correct: 0, total: 0 };
+            });
+
+            QUIZ_DATA.forEach((q, index) => {
+                const isCorrect = userAnswers[index] === q.correct;
+                
+                resultsByArea[q.area].total++;
+                if (isCorrect) {
+                    totalScore++;
+                    resultsByArea[q.area].correct++;
+                }
+            });
+
+            const percent = ((totalScore / totalQuestions) * 100).toFixed(1);
+            
+            // 2. Crear Objeto de Envío (con el formato de columnas de Google Sheets)
+            const finalData = {
+                Fecha: new Date().toISOString(),
+                Correo_Usuario: userEmail,
+                Puntuacion_Global: totalScore,
+                Total_Preguntas: totalQuestions,
+                Porcentaje_Global: parseFloat(percent),
+            };
+            
+            // 3. Añadir puntajes por área al objeto final
+            for (const area in resultsByArea) {
+                const areaScore = resultsByArea[area].correct;
+                const areaTotal = resultsByArea[area].total;
+                const areaPercent = ((areaScore / areaTotal) * 100).toFixed(1);
+
+                // Nombres de columna para Google Sheets (ej: Puntaje_Anatomia)
+                const areaKey = area.replace(/\s/g, '_');
+                finalData[`Puntaje_${areaKey}`] = areaScore;
+                finalData[`Total_Preguntas_${areaKey}`] = areaTotal;
+                finalData[`Porcentaje_${areaKey}`] = parseFloat(areaPercent);
+            }
+
+            return { totalScore, totalQuestions, percent, resultsByArea, finalData };
+        }
+
+        function displayResultsToUser(results) {
+            let areaHtml = '';
+            for (const area in results.resultsByArea) {
+                const data = results.resultsByArea[area];
+                const percent = ((data.correct / data.total) * 100).toFixed(1);
+                areaHtml += `<p><strong>${area}:</strong> ${data.correct} / ${data.total} correctas (${percent}%)</p>`;
+            }
+            
+            let quizReviewHTML = '';
+            QUIZ_DATA.forEach((question, index) => {
+                const userAnswer = userAnswers[index];
+                const isCorrect = userAnswer === question.correct;
+                const userAnswerText = question.options.find(opt => opt.value === userAnswer)?.text || "Sin respuesta";
+                const correctAnswerText = question.options.find(opt => opt.value === question.correct)?.text || "N/A";
+
+                quizReviewHTML += `
+                    <div class="result-item ${isCorrect ? 'correct' : 'incorrect'}">
+                        <h3>Q${index + 1} (${question.area}): ${isCorrect ? 'Correcta ✅' : 'Incorrecta ❌'}</h3>
+                        <p class="question-title">${question.question}</p>
+                        <p><strong>Tu respuesta:</strong> ${userAnswerText}</p>
+                        ${!isCorrect ? `<p class="answer-key"><strong>Respuesta Correcta:</strong> ${correctAnswerText}</p>` : ''}
+                        <div class="explanation">
+                            <strong>Explicación:</strong> ${question.explanation}
+                        </div>
+                    </div>
+                `;
+            });
+
+
+            resultsPage.innerHTML = `
+                <div class="score-summary">
+                    <h1>Resultados Finales</h1>
+                    <h2>${results.totalScore} / ${results.totalQuestions}</h2>
+                    <p>Éxito: ${results.percent}%</p>
+                    <hr style="border-color: rgba(255, 255, 255, 0.2);">
+                    ${areaHtml}
+                </div>
+                ${quizReviewHTML}
+            `;
+            resultsPage.classList.remove('hidden');
+            quizContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // --- 4. Conexión con Google Sheets (Backend) ---
+
+        function enviarResultadosAGoogle(data) {
+            fetch(URL_GOOGLE_SCRIPT, {
+                method: 'POST',
+                mode: 'no-cors', 
+                cache: 'no-cache',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data) 
+            })
+            .then(response => {
+                console.log("Datos enviados a Google Sheets.");
+            })
+            .catch(error => {
+                console.error('Error al enviar datos:', error);
+            });
+        }
+
+
+        // --- Event Listeners Iniciales ---
+        document.addEventListener('DOMContentLoaded', () => {
+            checkEmailInput();
+        });
+        
+        userEmailInput.addEventListener('input', checkEmailInput);
+        startBtn.addEventListener('click', startQuiz);
+        nextBtn.addEventListener('click', handleNextButton);
+
+    </script>
+    
+</body>
+</html>
